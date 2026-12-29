@@ -1,0 +1,18 @@
+[package]
+name = "haftrokh"
+version = "0.1.0"
+edition = "2021"
+description = "Lightweight Persian (Solar Hijri) calendar widget and CLI for Linux"
+license = "MIT"
+repository = "https://github.com/alirezaslriw/haftrokh-linux"
+homepage = "https://github.com/CodeMageIR/HaftRokh"
+readme = "README.md"
+keywords = ["calendar", "persian", "jalali", "shamsi", "wayland"]
+categories = ["utilities", "date-and-time"]
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde_json = "1"
+gtk = { package = "gtk4", version = "0.8" }
+gtk4-layer-shell = "0.3"
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }

@@ -1,0 +1,31 @@
+# Maintainer: alirezaslriw <https://github.com/alirezaslriw>
+pkgname=haftrokh-bin
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lightweight Persian (Solar Hijri) calendar widget and CLI for Linux (prebuilt binary)"
+arch=('x86_64')
+url="https://github.com/alirezaslriw/haftrokh-linux"
+license=('MIT')
+provides=('haftrokh')
+conflicts=('haftrokh')
+depends=('gtk4' 'gtk4-layer-shell' 'curl')
+optdepends=(
+    'wl-clipboard: clipboard support on Wayland'
+    'xclip: clipboard support on X11'
+    'xsel: alternative clipboard support on X11'
+    'libnotify: desktop notifications via haftrokh notify'
+    'ttf-vazirmatn: recommended Persian UI font'
+)
+source=("${pkgname}-${pkgver}-x86_64.tar.gz::${url}/releases/download/v${pkgver}/haftrokh-v${pkgver}-x86_64-unknown-linux-gnu.tar.gz")
+sha256sums=('SKIP')
+
+package() {
+    cd "haftrokh-v${pkgver}-x86_64-unknown-linux-gnu"
+    install -Dm755 "haftrokh" "${pkgdir}/usr/bin/haftrokh"
+    install -Dm644 "ir.codemage.HaftRokh.desktop" \
+        "${pkgdir}/usr/share/applications/ir.codemage.HaftRokh.desktop"
+    install -Dm644 "ir.codemage.HaftRokh.svg" \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/ir.codemage.HaftRokh.svg"
+    install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 "README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

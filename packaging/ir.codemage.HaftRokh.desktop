@@ -1,0 +1,15 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=HaftRokh
+Name[fa]=هفت‌رخ
+GenericName=Persian Calendar
+GenericName[fa]=تقویم شمسی
+Comment=Lightweight Persian (Solar Hijri) calendar widget and CLI
+Comment[fa]=تقویم سبک شمسی برای لینوکس
+Exec=haftrokh toggle
+Icon=ir.codemage.HaftRokh
+Terminal=false
+Categories=Utility;Calendar;
+Keywords=persian;jalali;shamsi;calendar;
+StartupNotify=false

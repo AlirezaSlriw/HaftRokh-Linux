@@ -1,0 +1,50 @@
+# Maintainer: alirezaslriw <https://github.com/alirezaslriw>
+pkgname=haftrokh
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Lightweight Persian (Solar Hijri) calendar widget and CLI for Linux"
+arch=('x86_64')
+url="https://github.com/alirezaslriw/haftrokh-linux"
+license=('MIT')
+depends=('gtk4' 'gtk4-layer-shell' 'curl')
+makedepends=('cargo')
+optdepends=(
+    'wl-clipboard: clipboard support on Wayland'
+    'xclip: clipboard support on X11'
+    'xsel: alternative clipboard support on X11'
+    'libnotify: desktop notifications via haftrokh notify'
+    'ttf-vazirmatn: recommended Persian UI font'
+)
+source=("${pkgname}-${pkgver}.tar.gz::${url}/archive/refs/tags/v${pkgver}.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+    cd "haftrokh-linux-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+    cd "haftrokh-linux-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo build --frozen --release --all-features
+}
+
+check() {
+    cd "haftrokh-linux-${pkgver}"
+    export RUSTUP_TOOLCHAIN=stable
+    export CARGO_TARGET_DIR=target
+    cargo test --frozen --all-features
+}
+
+package() {
+    cd "haftrokh-linux-${pkgver}"
+    install -Dm755 "target/release/haftrokh" "${pkgdir}/usr/bin/haftrokh"
+    install -Dm644 "packaging/ir.codemage.HaftRokh.desktop" \
+        "${pkgdir}/usr/share/applications/ir.codemage.HaftRokh.desktop"
+    install -Dm644 "packaging/icons/ir.codemage.HaftRokh.svg" \
+        "${pkgdir}/usr/share/icons/hicolor/scalable/apps/ir.codemage.HaftRokh.svg"
+    install -Dm644 "LICENSE" "${pkgdir}/usr/share/licenses/${pkgname}/LICENSE"
+    install -Dm644 "README.md" "${pkgdir}/usr/share/doc/${pkgname}/README.md"
+}

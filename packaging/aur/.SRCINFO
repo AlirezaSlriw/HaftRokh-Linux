@@ -1,0 +1,20 @@
+pkgbase = haftrokh
+	pkgdesc = Lightweight Persian (Solar Hijri) calendar widget and CLI for Linux
+	pkgver = 0.1.0
+	pkgrel = 1
+	url = https://github.com/alirezaslriw/haftrokh-linux
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	depends = gtk4
+	depends = gtk4-layer-shell
+	depends = curl
+	optdepends = wl-clipboard: clipboard support on Wayland
+	optdepends = xclip: clipboard support on X11
+	optdepends = xsel: alternative clipboard support on X11
+	optdepends = libnotify: desktop notifications via haftrokh notify
+	optdepends = ttf-vazirmatn: recommended Persian UI font
+	source = haftrokh-0.1.0.tar.gz::https://github.com/alirezaslriw/haftrokh-linux/archive/refs/tags/v0.1.0.tar.gz
+	sha256sums = SKIP
+
+pkgname = haftrokh

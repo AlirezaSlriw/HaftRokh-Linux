@@ -68,11 +68,13 @@ fn build(app: &gtk::Application) {
         }
     }
 
+    gtk::Widget::set_default_direction(gtk::TextDirection::Rtl);
     let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
     root.add_css_class("root");
     root.set_direction(gtk::TextDirection::Rtl);
 
     let header = gtk::CenterBox::new();
+    header.set_direction(gtk::TextDirection::Rtl);
     let prev = gtk::Button::with_label("›");
     prev.add_css_class("flat");
     let next = gtk::Button::with_label("‹");

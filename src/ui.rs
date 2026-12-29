@@ -74,16 +74,17 @@ fn build(app: &gtk::Application) {
     root.set_direction(gtk::TextDirection::Rtl);
 
     let header = gtk::CenterBox::new();
-    header.set_direction(gtk::TextDirection::Rtl);
+    // Keep header LTR so Pango does not bidi-mirror ‹/›: `<  date  >`.
+    header.set_direction(gtk::TextDirection::Ltr);
     let prev = gtk::Button::with_label("›");
     prev.add_css_class("flat");
     let next = gtk::Button::with_label("‹");
     next.add_css_class("flat");
     let title = gtk::Label::new(None);
     title.add_css_class("title");
-    header.set_start_widget(Some(&prev));
+    header.set_start_widget(Some(&next));
     header.set_center_widget(Some(&title));
-    header.set_end_widget(Some(&next));
+    header.set_end_widget(Some(&prev));
 
     let grid = gtk::Grid::builder()
         .row_spacing(2)

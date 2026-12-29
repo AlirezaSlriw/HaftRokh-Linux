@@ -68,18 +68,19 @@ fn build(app: &gtk::Application) {
         }
     }
 
-    gtk::Widget::set_default_direction(gtk::TextDirection::Rtl);
     let root = gtk::Box::new(gtk::Orientation::Vertical, 8);
     root.add_css_class("root");
     root.set_direction(gtk::TextDirection::Rtl);
 
     let header = gtk::CenterBox::new();
-    // Keep header LTR so Pango does not bidi-mirror ‹/›: `<  date  >`.
+    // Keep header and its button labels LTR so Pango does not bidi-mirror ‹/›: `<  date  >`.
     header.set_direction(gtk::TextDirection::Ltr);
     let prev = gtk::Button::with_label("›");
     prev.add_css_class("flat");
+    prev.set_direction(gtk::TextDirection::Ltr);
     let next = gtk::Button::with_label("‹");
     next.add_css_class("flat");
+    next.set_direction(gtk::TextDirection::Ltr);
     let title = gtk::Label::new(None);
     title.add_css_class("title");
     header.set_start_widget(Some(&next));
@@ -107,6 +108,7 @@ fn build(app: &gtk::Application) {
         .build();
 
     let actions = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+    actions.set_direction(gtk::TextDirection::Rtl);
     actions.set_halign(gtk::Align::Center);
     let today_btn = gtk::Button::with_label("امروز");
     today_btn.add_css_class("flat");

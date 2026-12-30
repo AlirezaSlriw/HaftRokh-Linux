@@ -1,9 +1,17 @@
 use crate::{jalali, long_date, notify, settings, Data};
 use chrono::{Datelike, Local, NaiveDate, Weekday};
 use gtk::cairo;
-use ksni::{blocking::TrayMethods, menu::StandardItem, Icon, MenuItem, ToolTip, Tray};
+use ksni::{
+    blocking::TrayMethods,
+    menu::{CheckmarkItem, StandardItem},
+    Icon, MenuItem, ToolTip, Tray,
+};
 use std::{
-    env, io,
+    env,
+    fs::{self, File, OpenOptions},
+    io,
+    os::fd::AsRawFd,
+    path::PathBuf,
     process::Command,
     sync::{
         atomic::{AtomicBool, Ordering},
@@ -13,8 +21,54 @@ use std::{
     time::Duration,
 };
 
+const LOCK_EX: i32 = 2;
+const LOCK_NB: i32 = 4;
+
+unsafe extern "C" {
+    fn flock(fd: i32, operation: i32) -> i32;
+}
+
 struct HaftRokhTray {
     quit: Arc<AtomicBool>,
+}
+
+struct InstanceLock {
+    _file: File,
+}
+
+fn lock_path() -> PathBuf {
+    if let Some(dir) = env::var_os("XDG_RUNTIME_DIR")
+        .map(PathBuf::from)
+        .filter(|p| p.is_absolute())
+    {
+        dir.join("haftrokh-tray.lock")
+    } else {
+        let user = env::var("USER").unwrap_or_else(|_| "user".into());
+        env::temp_dir().join(format!("haftrokh-tray-{user}.lock"))
+    }
+}
+
+fn acquire_instance_lock() -> io::Result<Option<InstanceLock>> {
+    let path = lock_path();
+    if let Some(parent) = path.parent() {
+        let _ = fs::create_dir_all(parent);
+    }
+    let file = OpenOptions::new()
+        .create(true)
+        .read(true)
+        .write(true)
+        .open(&path)?;
+    let rc = unsafe { flock(file.as_raw_fd(), LOCK_EX | LOCK_NB) };
+    if rc == 0 {
+        Ok(Some(InstanceLock { _file: file }))
+    } else {
+        let err = io::Error::last_os_error();
+        if err.kind() == io::ErrorKind::WouldBlock {
+            Ok(None)
+        } else {
+            Err(err)
+        }
+    }
 }
 
 fn spawn_self(arg: &str) {
@@ -41,7 +95,6 @@ fn is_dark_mode() -> bool {
     match out {
         Ok(o) if o.status.success() => {
             let s = String::from_utf8_lossy(&o.stdout);
-            // Output format: "v u 1" (1 = prefer-dark, 2 = prefer-light, 0 = no preference)
             !s.trim().ends_with(" 2")
         }
         _ => true,
@@ -80,7 +133,6 @@ fn render_day_icon(day: u32, holiday: bool) -> Option<Icon> {
     for row in 0..SIZE as usize {
         let row_bytes = &raw[row * stride..row * stride + (SIZE as usize) * 4];
         for px in row_bytes.as_chunks::<4>().0 {
-            // Native little-endian ARgb32 is [B, G, R, A]; SNI expects big-endian [A, R, G, B].
             argb.extend_from_slice(&[px[3], px[2], px[1], px[0]]);
         }
     }
@@ -163,6 +215,17 @@ impl Tray for HaftRokhTray {
             }
             .into(),
             MenuItem::Separator,
+            CheckmarkItem {
+                label: "شروع خودکار با سیستم".into(),
+                checked: settings::is_autostart_enabled(),
+                activate: Box::new(|_| {
+                    let next = !settings::is_autostart_enabled();
+                    let _ = settings::set_autostart(next);
+                }),
+                ..Default::default()
+            }
+            .into(),
+            MenuItem::Separator,
             StandardItem {
                 label: "خروج".into(),
                 activate: Box::new(|this: &mut Self| {
@@ -176,6 +239,10 @@ impl Tray for HaftRokhTray {
 }
 
 pub fn run() -> io::Result<()> {
+    let Some(_lock) = acquire_instance_lock()? else {
+        return Ok(());
+    };
+
     let quit = Arc::new(AtomicBool::new(false));
     let handle = HaftRokhTray {
         quit: Arc::clone(&quit),

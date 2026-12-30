@@ -3,7 +3,7 @@ use crate::settings;
 use chrono::{Datelike, Local, NaiveDate, Weekday};
 use gtk::{gdk, glib, prelude::*};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
-use std::{cell::Cell, rc::Rc};
+use std::{cell::Cell, process::Command, rc::Rc};
 
 const CSS: &str = "
 window { font-family: Vazirmatn, sans-serif; }
@@ -15,7 +15,20 @@ window { font-family: Vazirmatn, sans-serif; }
 .today { background: #3584e4; color: white; }
 .today.holiday { background: #e5484d; }
 .meta { font-size: 0.85em; opacity: 0.75; }
+.autostart { font-size: 0.85em; opacity: 0.85; }
 ";
+
+fn ensure_tray_running() {
+    let running = Command::new("pgrep")
+        .args(["-f", "haftrokh tray"])
+        .status()
+        .is_ok_and(|s| s.success());
+    if !running {
+        let _ = Command::new(settings::current_exe_string())
+            .arg("tray")
+            .spawn();
+    }
+}
 
 /// A second `haftrokh toggle` reaches the running instance and closes it.
 pub fn toggle() {
@@ -120,11 +133,28 @@ fn build(app: &gtk::Application) {
     actions.append(&copy_btn);
     actions.append(&close_btn);
 
+    let autostart_check = gtk::CheckButton::with_label("اجرا در نوار سیستم هنگام ورود");
+    autostart_check.add_css_class("autostart");
+    autostart_check.set_direction(gtk::TextDirection::Rtl);
+    autostart_check.set_halign(gtk::Align::Center);
+    autostart_check.set_active(settings::is_autostart_enabled());
+    autostart_check.connect_toggled(|btn| {
+        let want = btn.is_active();
+        if settings::set_autostart(want).is_ok() {
+            if want {
+                ensure_tray_running();
+            }
+        } else {
+            btn.set_active(!want);
+        }
+    });
+
     root.append(&header);
     root.append(&grid);
     root.append(&meta);
     root.append(&events);
     root.append(&actions);
+    root.append(&autostart_check);
     window.set_child(Some(&root));
 
     let today_g = Local::now().date_naive();
@@ -161,7 +191,6 @@ fn build(app: &gtk::Application) {
             let now_g = Local::now().date_naive();
             let now = jalali::from_gregorian(now_g);
             let mut date: NaiveDate = jalali::month_start(year, month);
-            // Saturday is the first column.
             let offset = (date.weekday().num_days_from_monday() + 2) % 7;
             let mut cell = offset as i32;
             meta.set_text(&format_meta(date, &jalali::from_gregorian(date)));
@@ -260,3 +289,4 @@ fn build(app: &gtk::Application) {
     window.add_controller(keys);
     window.present();
 }
+

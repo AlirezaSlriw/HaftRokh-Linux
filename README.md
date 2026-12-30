@@ -116,36 +116,6 @@ Start the tray icon in the background (`fish` / `bash`):
 haftrokh tray &
 disown
 ```
-
-Enable automatic startup on login:
-
-```bash
-haftrokh autostart enable
-```
-
-### Hyprland (`hyprland.conf`)
-
-Add to `~/.config/hypr/hyprland.conf`:
-
-```ini
-exec-once = haftrokh tray
-bind = SUPER, C, exec, haftrokh toggle
-```
-
-### CachyOS Hyprland (Lua config: `binds.lua` / `autostart.lua`)
-
-In `~/.config/hypr/config/binds.lua`:
-
-```lua
-hl.bind(mainMod .. " + C", hl.dsp.exec_cmd("haftrokh toggle"))
-```
-
-And to autostart the tray icon (or use `haftrokh autostart enable`):
-
-```lua
-hl.exec_once("haftrokh tray")
-```
-
 ### Waybar (`config.jsonc`)
 
 Use either Waybar's built-in `"tray"` module (with `haftrokh tray`), or a custom module:

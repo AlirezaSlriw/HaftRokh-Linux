@@ -9,18 +9,32 @@ use std::{
 
 const BASE: &str = "https://raw.githubusercontent.com/CodeMageIR/HaftRokh/refs/heads/main/Assets/";
 pub const DEFAULT_FORMAT: &str = "YYYY/MM/DD";
-const AUTOSTART_DESKTOP: &str = "\
+
+fn current_exe_string() -> String {
+    env::current_exe()
+        .ok()
+        .and_then(|p| p.to_str().map(str::to_owned))
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "haftrokh".into())
+}
+
+fn autostart_desktop_entry(exe: &str) -> String {
+    format!(
+        "\
 [Desktop Entry]
 Type=Application
 Name=HaftRokh
 Name[fa]=هفت‌رخ
 Comment=Persian (Solar Hijri) Calendar
-Exec=haftrokh tray
+TryExec={exe}
+Exec={exe} tray
 Icon=ir.codemage.HaftRokh
 Terminal=false
 Categories=Utility;Calendar;
 X-GNOME-Autostart-enabled=true
-";
+"
+    )
+}
 
 fn xdg_dir(var: &str, fallback: &str) -> Option<PathBuf> {
     env::var_os(var)
@@ -60,7 +74,8 @@ fn set_autostart_at(file: &Path, enabled: bool) -> io::Result<()> {
         if let Some(parent) = file.parent() {
             fs::create_dir_all(parent)?;
         }
-        fs::write(file, AUTOSTART_DESKTOP)
+        let exe = current_exe_string();
+        fs::write(file, autostart_desktop_entry(&exe))
     } else {
         match fs::remove_file(file) {
             Ok(()) => Ok(()),
@@ -194,10 +209,13 @@ mod tests {
         set_autostart_at(&file, true).unwrap();
         assert!(file.is_file());
         let content = fs::read_to_string(&file).unwrap();
-        assert!(content.contains("Exec=haftrokh tray"));
+        assert!(content.contains("TryExec="));
+        assert!(content.contains("Exec="));
+        assert!(content.contains(" tray\n"));
         set_autostart_at(&file, false).unwrap();
         assert!(!file.exists());
         set_autostart_at(&file, false).unwrap();
         let _ = fs::remove_dir_all(&base);
     }
 }
+

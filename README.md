@@ -1,5 +1,7 @@
 # HaftRokh for Linux (هفت‌رخ)
 
+[English](README.md) | [فارسی](README.fa.md)
+
 Lightweight Rust/GTK4 Linux port of [CodeMageIR/HaftRokh](https://github.com/CodeMageIR/HaftRokh), MIT licensed.
 
 ## Features

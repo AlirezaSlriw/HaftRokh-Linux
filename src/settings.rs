@@ -9,8 +9,9 @@ use std::{
 
 const BASE: &str = "https://raw.githubusercontent.com/CodeMageIR/HaftRokh/refs/heads/main/Assets/";
 pub const DEFAULT_FORMAT: &str = "YYYY/MM/DD";
+const HYPR_MARKER: &str = "# haftrokh-autostart";
 
-fn current_exe_string() -> String {
+pub fn current_exe_string() -> String {
     env::current_exe()
         .ok()
         .and_then(|p| p.to_str().map(str::to_owned))
@@ -60,13 +61,75 @@ pub fn autostart_file() -> Option<PathBuf> {
         .map(|d| d.join("autostart").join("ir.codemage.HaftRokh.desktop"))
 }
 
+fn hypr_autostart_target() -> Option<(PathBuf, bool)> {
+    let config_root = xdg_dir("XDG_CONFIG_HOME", ".config")?.join("hypr");
+    let lua = config_root.join("config").join("autostart.lua");
+    if lua.is_file() {
+        return Some((lua, true));
+    }
+    let conf = config_root.join("hyprland.conf");
+    if conf.is_file() {
+        return Some((conf, false));
+    }
+    None
+}
+
+fn sync_hyprland_autostart(exe: &str, enabled: bool) -> io::Result<()> {
+    let Some((path, is_lua)) = hypr_autostart_target() else {
+        return Ok(());
+    };
+    let existing = fs::read_to_string(&path)?;
+    let mut lines: Vec<String> = existing
+        .lines()
+        .filter(|line| !line.contains(HYPR_MARKER) && !line.contains("haftrokh tray"))
+        .map(str::to_owned)
+        .collect();
+
+    if enabled {
+        let escaped = exe.replace('\\', "\\\\").replace('"', "\\\"");
+        if is_lua {
+            let entry = format!("    hl.exec_cmd(\"{escaped} tray\") -- {HYPR_MARKER}");
+            if let Some(pos) = lines
+                .iter()
+                .position(|l| l.contains("hyprland.start") && l.contains("function"))
+            {
+                lines.insert(pos + 1, entry);
+            } else {
+                // Don't append bare calls outside hl.on("hyprland.start", ...).
+                return Ok(());
+            }
+        } else {
+            lines.push(format!("exec-once = {exe} tray {HYPR_MARKER}"));
+        }
+    }
+
+    let mut out = lines.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    fs::write(path, out)
+}
+
+
 pub fn is_autostart_enabled() -> bool {
-    autostart_file().is_some_and(|p| p.is_file())
+    let xdg_ok = autostart_file().is_some_and(|p| p.is_file());
+    if env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+        if let Some((path, _)) = hypr_autostart_target() {
+            return fs::read_to_string(path)
+                .is_ok_and(|c| c.lines().any(|l| l.contains("haftrokh tray")));
+        }
+    }
+    xdg_ok
 }
 
 pub fn set_autostart(enabled: bool) -> io::Result<()> {
     let file = autostart_file().ok_or_else(|| io::Error::other("HOME is not set"))?;
-    set_autostart_at(&file, enabled)
+    set_autostart_at(&file, enabled)?;
+    if env::var_os("HYPRLAND_INSTANCE_SIGNATURE").is_some() {
+        let exe = current_exe_string();
+        sync_hyprland_autostart(&exe, enabled)?;
+    }
+    Ok(())
 }
 
 fn set_autostart_at(file: &Path, enabled: bool) -> io::Result<()> {
@@ -127,7 +190,6 @@ fn pipe_clipboard(bin: &str, args: &[&str], text: &str) -> bool {
 }
 
 pub fn copy(text: &str) -> io::Result<()> {
-    // Prefer wl-copy on Wayland (keeps serving clipboard after exit); fall back to X11 tools.
     let wayland = env::var_os("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty());
     if wayland
         && Command::new("wl-copy")

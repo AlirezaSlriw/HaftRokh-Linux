@@ -93,7 +93,7 @@ fn render_day_icon(day: u32, holiday: bool) -> Option<Icon> {
 
 impl Tray for HaftRokhTray {
     fn id(&self) -> String {
-        "ir.codemage.HaftRokh".into()
+        "haftrokh-tray".into()
     }
 
     fn title(&self) -> String {
@@ -103,7 +103,7 @@ impl Tray for HaftRokhTray {
     }
 
     fn icon_name(&self) -> String {
-        "ir.codemage.HaftRokh".into()
+        String::new()
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
@@ -127,7 +127,7 @@ impl Tray for HaftRokhTray {
         ToolTip {
             title,
             description,
-            icon_name: "ir.codemage.HaftRokh".into(),
+            icon_name: String::new(),
             icon_pixmap: Vec::new(),
         }
     }
@@ -195,3 +195,4 @@ pub fn run() -> io::Result<()> {
     handle.shutdown();
     Ok(())
 }
+
